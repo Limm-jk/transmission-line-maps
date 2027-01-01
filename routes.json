@@ -1,0 +1,24 @@
+[
+  {
+    "id": "goryeong-cheongdo",
+    "name": "345kV 고령~청도(달성)",
+    "way_id": 308770042,
+    "length_km": 19.19,
+    "valid_count": 79,
+    "s_grade_count": 19,
+    "total_est_manwon": 146580,
+    "path": "maps/goryeong-cheongdo.html",
+    "updated_at": "2027-01-01"
+  },
+  {
+    "id": "seodaegu-jicheon",
+    "name": "345kV 서대구~지천(칠곡)",
+    "way_id": 884959927,
+    "length_km": 11.40,
+    "valid_count": 95,
+    "s_grade_count": 24,
+    "total_est_manwon": 137180,
+    "path": "maps/seodaegu-jicheon.html",
+    "updated_at": "2027-01-01"
+  }
+]

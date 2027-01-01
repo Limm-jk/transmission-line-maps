@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>345kV 송전선로 선하지 위성·지적 지도 뷰어</title>
+  <style>
+    * { box-sizing: border-box; }
+    body, html { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #1e293b; border-bottom: 1px solid #334155; gap: 12px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .brand .sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    button.tab { border: 1px solid #475569; background: #0f172a; color: #cbd5e1; padding: 7px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 600; transition: all 0.15s; }
+    button.tab:hover { background: #334155; color: #fff; }
+    button.tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    a.direct { display: inline-flex; align-items: center; padding: 7px 11px; border-radius: 6px; background: #0f766e; color: #fff; text-decoration: none; font-size: 12px; font-weight: 600; }
+    a.direct:hover { background: #0d9488; }
+    .meta-bar { background: #0f172a; border-bottom: 1px solid #1e293b; padding: 6px 16px; font-size: 12px; color: #cbd5e1; display: flex; gap: 16px; flex-wrap: wrap; }
+    .meta-bar b { color: #38bdf8; }
+    iframe { flex: 1; width: 100%; border: none; background: #0f172a; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>345kV 송전선로 위성·지적·선하지(+4.6m) 지도 뷰어</h1>
+      <div class="sub">필지를 클릭하면 소유구분·공유인수·용도지역·추정보상금·토지이음/카카오맵 링크가 표시됩니다.</div>
+    </div>
+    <div class="controls">
+      <div id="tabs" class="tabs"></div>
+      <a id="directLink" class="direct" href="#" target="_blank" rel="noopener">단독 창 열기 ↗</a>
+    </div>
+  </header>
+  <div id="metaBar" class="meta-bar">로딩 중...</div>
+  <iframe id="viewer" src="about:blank"></iframe>
+  <script>
+    let routes = [];
+    function selectRoute(id) {
+      const r = routes.find(x => x.id === id) || routes[0];
+      if (!r) return;
+      document.getElementById('viewer').src = r.path;
+      document.getElementById('directLink').href = r.path;
+      window.location.hash = r.id;
+      document.querySelectorAll('button.tab').forEach(b => b.classList.toggle('active', b.dataset.id === r.id));
+      document.getElementById('metaBar').innerHTML =
+        `<span>노선: <b>${r.name}</b> (OSM Way ${r.way_id})</span>` +
+        `<span>연장: <b>${r.length_km} km</b></span>` +
+        `<span>2차 유효: <b>${r.valid_count}필지</b> (S등급 ${r.s_grade_count})</span>` +
+        `<span>추정 총보상금: <b>${(r.total_est_manwon || 0).toLocaleString()}만원</b></span>` +
+        `<span>갱신일: ${r.updated_at}</span>`;
+    }
+
+    fetch('routes.json?t=' + Date.now())
+      .then(res => res.json())
+      .then(list => {
+        routes = list;
+        const tabsEl = document.getElementById('tabs');
+        list.forEach(r => {
+          const btn = document.createElement('button');
+          btn.className = 'tab';
+          btn.dataset.id = r.id;
+          btn.textContent = `${r.name} (${r.valid_count})`;
+          btn.onclick = () => selectRoute(r.id);
+          tabsEl.appendChild(btn);
+        });
+        const hashId = window.location.hash.replace('#', '');
+        selectRoute(hashId || (list[0] && list[0].id));
+      });
+  </script>
+</body>
+</html>
