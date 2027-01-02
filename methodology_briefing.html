@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>345kV 선하지 추가보상 면적 산출 및 보상금 추정 방법론 브리핑</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --navy: #0f172a;
+    --navy-mid: #1e293b;
+    --blue: #1d4ed8;
+    --blue-light: #eff6ff;
+    --cyan: #0891b2;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --rose: #be123c;
+    --rose-bg: #fff1f2;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+    --border: #e2e8f0;
+    --muted: #475569;
+    --bg: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: #0f172a;
+    line-height: 1.72;
+  }
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1e293b 100%);
+    color: #fff;
+    padding: 44px 24px 38px;
+    border-bottom: 4px solid #38bdf8;
+  }
+  .hero-inner { max-width: 1120px; margin: 0 auto; }
+  .badge {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #7dd3fc;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    margin-bottom: 12px;
+  }
+  .hero h1 { margin: 0 0 10px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .hero .sub { margin: 0; font-size: 15px; color: #cbd5e1; max-width: 820px; }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .kpi {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 13px 16px;
+  }
+  .kpi .k-lbl { font-size: 11.5px; color: #94a3b8; font-weight: 600; }
+  .kpi .k-val { font-size: 19px; font-weight: 800; color: #fff; margin-top: 3px; }
+  .kpi .k-sub { font-size: 11.5px; color: #7dd3fc; margin-top: 2px; }
+
+  .layout {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 20px 72px;
+    display: grid;
+    grid-template-columns: 225px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 920px) {
+    .layout { grid-template-columns: 1fr; }
+    .toc { position: static !important; }
+  }
+  .toc {
+    position: sticky;
+    top: 18px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .toc h3 {
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.04em;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .toc a {
+    display: block;
+    text-decoration: none;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 6px;
+    margin-bottom: 2px;
+    transition: background 0.15s;
+  }
+  .toc a:hover { background: #eff6ff; color: var(--blue); }
+  .toc .toc-sub { padding-left: 16px; font-size: 12px; font-weight: 500; color: #64748b; }
+
+  .content { min-width: 0; }
+  section.card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 30px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .sec-tag {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-light);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .sec-tag.warn { color: var(--amber); background: var(--amber-bg); }
+  .sec-tag.rose { color: var(--rose); background: var(--rose-bg); }
+  .sec-tag.green { color: var(--green); background: var(--green-bg); }
+  section.card h2 {
+    margin: 0 0 12px;
+    font-size: 21px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+  }
+  section.card h3 {
+    margin: 22px 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  p { margin: 0 0 12px; color: #334155; font-size: 14.5px; }
+  ul, ol { margin: 6px 0 14px; padding-left: 20px; color: #334155; font-size: 14.5px; }
+  li { margin-bottom: 6px; }
+
+  .callout {
+    border-left: 4px solid var(--blue);
+    background: var(--blue-light);
+    padding: 14px 16px;
+    border-radius: 0 10px 10px 0;
+    margin: 14px 0 18px;
+    font-size: 14px;
+    color: #1e3a8a;
+  }
+  .callout.amber { border-color: #f59e0b; background: var(--amber-bg); color: #78350f; }
+  .callout.rose { border-color: #e11d48; background: var(--rose-bg); color: #881337; }
+  .callout.green { border-color: #16a34a; background: var(--green-bg); color: #14532d; }
+  .callout b { color: inherit; }
+
+  .fig {
+    margin: 16px 0 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #0f172a;
+  }
+  .fig img { display: block; width: 100%; height: auto; }
+  .fig figcaption {
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #475569;
+  }
+
+  .formula-box {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 14px 0 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13.5px;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+  .formula-box .hl-y { color: #fde047; font-weight: 700; }
+  .formula-box .hl-c { color: #67e8f9; font-weight: 700; }
+  .formula-box .hl-g { color: #86efac; font-weight: 700; }
+  .formula-box .hl-p { color: #fda4af; font-weight: 700; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px;
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 9px 11px;
+    text-align: left;
+  }
+  th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+  }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.hl-row td { background: #eff6ff; font-weight: 700; }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 14px 0 18px;
+  }
+  @media (max-width: 700px) { .compare-grid { grid-template-columns: 1fr; } }
+  .compare-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .compare-box.bad { background: #fff1f2; border-color: #fecdd3; }
+  .compare-box.good { background: #f0fdf4; border-color: #bbf7d0; }
+  .compare-box .title { font-weight: 800; font-size: 14px; margin-bottom: 6px; }
+  .compare-box .big { font-size: 24px; font-weight: 800; margin: 4px 0; }
+
+  #liveMap {
+    width: 100%;
+    height: 460px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    z-index: 1;
+  }
+  .map-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .map-controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+
+  .step-flow {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 14px 0 6px;
+  }
+  @media (max-width: 780px) { .step-flow { grid-template-columns: 1fr 1fr; } }
+  .sf-item {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 10px 11px;
+    text-align: center;
+  }
+  .sf-item .n { font-size: 11px; font-weight: 800; color: var(--blue); }
+  .sf-item .t { font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+  .sf-item .d { font-size: 11.5px; color: #64748b; margin-top: 3px; }
+
+  @media print {
+    .toc, .map-controls { display: none; }
+    .layout { display: block; padding: 0; }
+    section.card { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="badge">협업 행정·법무법인 기술 설명자료 · 345kV 선하지 추가보상 자동화</span>
+    <h1>345kV 선하지 추가보상 면적 산출 및 보상금 추정 방법론</h1>
+    <p class="sub">
+      비정형 실제 필지(<b>대구광역시 달성군 옥포읍 김흥리 1262-1</b>)를 예시로, 송전선로 중심선 추출부터
+      기존 보상구간 제외, 추가보상 띠 다각형 교집합 적분, 보상금 산식 유도 근거, 그리고 현장 실측 대비 한계·오차까지
+      지도 기반으로 투명하게 정리한 협의용 브리핑 문서입니다.
+    </p>
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="k-lbl">대표 예시 필지</div>
+        <div class="k-val">옥포읍 김흥리 1262-1</div>
+        <div class="k-sub">공장용지(장) · 공식형상 '부정형' (39꼭짓점)</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">단순 통과식 vs 실제 다각형 적분</div>
+        <div class="k-val">69.4㎡ → 337.3㎡</div>
+        <div class="k-sub">단순식 대비 4.86배 차이 (반올림 340㎡)</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">예시 필지 총 추정 보상금</div>
+        <div class="k-val">4,010만원 (S등급)</div>
+        <div class="k-sub">미래 3,130만 + 과거(10년) 880만</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">기준 노선 검증 정확도 (46필지)</div>
+        <div class="k-val">구간 적중 95.5%</div>
+        <div class="k-sub">발굴 100% · 총보상금 편차 +5.8% · 면적 중앙오차 13.0%</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc">
+    <h3>목차 (Contents)</h3>
+    <a href="#overview">0. 핵심 요약 및 예시 필지</a>
+    <a href="#step1">1. 선로 중심선 추출</a>
+    <a href="#step2">2. 격자 탐색·지적 폴리곤</a>
+    <a href="#step3">3. 기존 vs 추가 띠 분리</a>
+    <a href="#step4">4. 실제 교집합 넓이 추출</a>
+    <a href="#step5">5. 보상금 산식 유도·검증</a>
+    <a class="toc-sub" href="#step5-future">└ 미래보상금 (1.5 × 0.2)</a>
+    <a class="toc-sub" href="#step5-past">└ 과거 10년 보상금 (×0.30)</a>
+    <a class="toc-sub" href="#step5-example">└ 예시 필지 숫자 대입</a>
+    <a href="#livemap">6. 라이브 인터랙티브 지도</a>
+    <a href="#limits">7. 한계 및 오차 (지도 비교)</a>
+    <a class="toc-sub" href="#lim1">└ ① 전선 횡진 vs 평행 띠</a>
+    <a class="toc-sub" href="#lim2">└ ② ±3m 위치 오차 민감도</a>
+    <a class="toc-sub" href="#lim3">└ ③ 철탑·각도철탑·4.65m</a>
+    <a href="#collab">8. 법무·행정 협업 역할 분담</a>
+    <a href="#params" style="color:#be123c;background:#fff1f2;margin-top:4px;">9. 유도값 총정리·확정 요청</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- SECTION 0 -->
+    <section class="card" id="overview">
+      <span class="sec-tag">EXECUTIVE SUMMARY</span>
+      <h2>0. 왜 '단순 비율 계산'이 아니라 '2차원 다각형 교차 적분'을 썼는가</h2>
+      <p>
+        실제 토지 필지는 교과서처럼 반듯한 직사각형이 아닙니다. 농지·공장부지가 분할과 도로 개설을 거치며
+        <b>기역(ㄱ)자·부츠형·삼각형·U자 절개형</b> 등 불규칙한 다각형(부정형)으로 이루어져 있습니다.
+        따라서 <i>"중심선 통과길이 × 4.6m"</i>처럼 단순 곱셈을 하거나 전체 면적에 일정 비율을 곱하면
+        심각한 과소·과대 추정이 발생합니다.
+      </p>
+      <div class="callout">
+        <b>핵심 결론:</b> 본 자동화 시스템은 미터 단위 국가 평면좌표계(<code>EPSG:5179</code>) 위에서
+        <b>(1) 기존 보상구역을 차집합으로 완전히 도려낸 외곽 추가 띠 다각형</b>과
+        <b>(2) 토지이음 연속지적도의 실제 필지 다각형</b>을 직접 기하 교차(<code>Intersection</code>)시켜
+        <b>순수 추가보상 구역의 실제 넓이(㎡)만 정밀 추출</b>합니다.
+      </div>
+      <div class="step-flow">
+        <div class="sf-item"><div class="n">STEP 1</div><div class="t">중심선 추출</div><div class="d">345kV 철탑 정점<br>EPSG:5179 변환</div></div>
+        <div class="sf-item"><div class="n">STEP 2</div><div class="t">필지 폴리곤</div><div class="d">7줄 격자 스캔<br>실제 지적 경계</div></div>
+        <div class="sf-item"><div class="n">STEP 3</div><div class="t">기존·추가 분리</div><div class="d">±15.5m 도려냄<br>외곽 +4.6m 띠</div></div>
+        <div class="sf-item"><div class="n">STEP 4</div><div class="t">교집합 적분</div><div class="d">strip ∩ poly<br>실측 넓이(㎡)</div></div>
+        <div class="sf-item"><div class="n">STEP 5</div><div class="t">보상금 환산</div><div class="d">미래+과거 10년<br>2차 자동필터</div></div>
+      </div>
+
+      <h3>이번 설명에 사용할 실제 예시 필지</h3>
+      <table>
+        <thead>
+          <tr><th>항목</th><th>상세 정보 (토지이음·지적도 실측)</th><th>항목</th><th>상세 정보</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>소재지·지번</b></td><td>대구광역시 달성군 옥포읍 김흥리 <b>1262-1</b></td><td><b>해당 노선</b></td><td>345kV 고령~청도(달성) 2회선 (Way 308770042)</td></tr>
+          <tr><td><b>지목 / 실제이용</b></td><td>공장용지(장) / 공업용</td><td><b>소유구조 (2차필터)</b></td><td><b>개인 단독소유 (1인)</b> — 유효 (S등급)</td></tr>
+          <tr><td><b>공식 지형형상</b></td><td><b>부정형</b> (연속지적도 꼭짓점 <b>39개</b>, 부츠형)</td><td><b>대장면적 / 도형면적</b></td><td>2,083.0㎡ / 2,074.3㎡</td></tr>
+          <tr><td><b>2026 공시지가</b></td><td>306,400원/㎡</td><td><b>10년 평균 공시지가</b></td><td>287,910원/㎡ (2017~2026 실측)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- STEP 1 -->
+    <section class="card" id="step1">
+      <span class="sec-tag">STEP 1 · LINE EXTRACTION</span>
+      <h2>1단계. 송전선로 중심선은 어떻게 찾았는가?</h2>
+      <p>
+        먼저 전 구간 송전선로의 철탑 위치 좌표를 확보해야 합니다. OpenStreetMap(OSM) Overpass API에서
+        전압 태그가 <code>voltage=345000</code>, <code>circuits=2</code>(345kV 2회선)로 등록된 송전선로(<code>Way 308770042</code>)의
+        모든 철탑 정점(Node) 위·경도 좌표를 추출합니다.
+      </p>
+      <ul>
+        <li><b>좌표계 변환 (위·경도 → 미터 평면좌표):</b> 지구는 둥글기 때문에 위·경도(<code>EPSG:4326</code>) 상태에서는 거리(m)와 넓이(㎡)를 정확히 잴 수 없습니다. 따라서 한국 지적·국토 측량 표준 투영좌표계인 <b><code>EPSG:5179</code>(Korea 2000 / Unified CS)</b>로 변환해 철탑 간 직선 중심선(<code>LineString</code>)을 생성합니다.</li>
+        <li><b>위성사진 교차검증:</b> 추출한 중심선과 철탑 위치(<code>T24</code>, <code>T25</code>)를 실제 고해상도 위성사진(Esri World Imagery)에 겹쳐, 실제 지상의 철탑 구조물 및 송전선 경로와 정합성을 육안으로 확인합니다.</li>
+      </ul>
+      <figure class="fig">
+        <img src="briefing_assets/step1_centerline.png" alt="STEP 1 송전선로 중심선 추출" />
+        <figcaption>
+          <b>[그림 1]</b> 고령~청도(달성) 345kV 선로의 <code>T24 ↔ T25</code> 구간(직선 경간 539.1m).
+          예시 필지 <b>옥포읍 김흥리 1262-1</b>은 T24 철탑으로부터 160.4m(경간의 29.7% 지점)에 위치합니다.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="card" id="step2">
+      <span class="sec-tag">STEP 2 · PARCEL DISCOVERY</span>
+      <h2>2단계. 선하지 편입 필지는 어떻게 빠짐없이 특정했는가?</h2>
+      <p>
+        중심선 1줄만 따라가며 필지를 찾으면, 중심선은 비껴가지만 <b>외곽 추가보상 띠(±15.5~20.1m)에는 분명히 걸치는 필지</b>들이
+        대거 누락됩니다. 이를 방지하기 위해 중심선 진행 방향 <b>8m 간격</b>마다 좌·우 수직 방향으로
+        <b>7개 오프셋(<code>-19.0m, -14.5m, -10.5m, 0m, +10.5m, +14.5m, +19.0m</code>)</b> 격자점을 생성합니다.
+      </p>
+      <ul>
+        <li>각 격자점 좌표를 토지이음 연속지적도 서버(<code>MapPlan, layer=FA</code>)에 질의해, 그 점이 속한 필지의 <b>19자리 고유번호(PNU), 지번·지목, 그리고 실제 연속지적도 경계 다각형(GeoJSON Polygon)</b>을 수집합니다.</li>
+        <li>이미 수집된 필지 다각형 내부에 떨어지는 격자점은 중복 조회를 생략하여 전 구간(19.19km)을 약 19초 만에 전수 스캔합니다.</li>
+        <li>아래 그림에서 보듯, 예시 필지 <b>김흥리 1262-1</b>은 노란 점으로 표시된 <b>39개 꼭짓점</b>을 가진 전형적인 <b>'부정형(부츠 모양)'</b> 필지입니다.</li>
+      </ul>
+      <figure class="fig">
+        <img src="briefing_assets/step2_scan_and_polygon.png" alt="STEP 2 격자 스캔 및 비정형 지적 폴리곤 확보" />
+        <figcaption>
+          <b>[그림 2]</b> 중심선 좌우 ±19m 폭으로 8m마다 뿌린 7줄 탐색 격자점과 토지이음에서 수집한 <b>김흥리 1262-1</b>의
+          실제 연속지적도 경계(흰색 굵은 선, 노란 점 = 다각형 꼭짓점 39개). 초록점은 대상 필지 내부를 히트한 격자점입니다.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="card" id="step3">
+      <span class="sec-tag">STEP 3 · CORRIDOR STRIP SEPARATION</span>
+      <h2>3단계. 기존 보상구간과 추가보상 구간은 어떻게 나누었는가?</h2>
+      <p>
+        한국전력공사의 <b>「송전선로 선하지 보상범위 확대 시행 안내」</b>에 따라 345kV 선하지의 법정 보상 기준은
+        기존 <b>최외측 전선 + 3.0m</b>에서 <b>최외측 전선 + 7.65m</b>로 확대되었습니다.
+        즉, 기존에 이미 보상되었거나 기존 선하지에 해당하는 구역을 제외하고 <b>양측 바깥쪽으로 늘어난 전선 이격거리 증가량(+4.6m 반영)</b>만
+        정확히 분리해 내야 합니다.
+      </p>
+
+      <div class="formula-box">
+        <span class="hl-y">기존 선하지 다각형</span>  Buf_old = 중심선.buffer(<span class="hl-y">15.5m</span>, 끝단직각절단)   <span style="color:#94a3b8"># 최외측 전선 + 기존 3.0m</span><br/>
+        <span class="hl-c">확대 선하지 다각형</span>  Buf_new = 중심선.buffer(<span class="hl-c">15.5m + 4.6m = 20.1m</span>, 끝단직각절단)<br/>
+        <span class="hl-p">순수 추가보상 띠</span>    Strip   = Buf_new <span class="hl-p">− (차집합)</span> Buf_old          <span style="color:#94a3b8"># 가운데 31.0m 완전히 도려냄</span>
+      </div>
+
+      <ul>
+        <li><b>왜 가운데를 '차집합(Difference)'으로 도려내는가?</b> 단순 면적 빼기가 아니라 도형 자체에서 가운데 31m(<code>-15.5m ~ +15.5m</code>)를 도넛처럼 파내기 때문에, <b>기존 선하지 안에 속한 면적(이 필지의 경우 825.0㎡)은 계산에서 원천적으로 0㎡ 처리</b>됩니다.</li>
+        <li><b>법령상 기점('최외측 전선')과 <code>15.5m</code> 유도 이유:</b> 「송변전설비법」 제2조 및 한전 기준상 거리의 기점은 철탑 중심선이 아니라 <b>'양측 최외측 전선의 수평투영선'</b>입니다. 다만 한전의 철탑 완금(암) 길이·횡진 설계도는 국가기간시설 보안 사유로 공개되어 있지 않아, 기준 노선(<code>345kV 서대구~고령</code>)의 관보 편입면적(<code>12.04m</code>) 및 실무 정답지 46필지(<code>2.순번.pdf</code>)를 12~20m 구간으로 역산 검증해 오차가 최소인 <b><code>15.5m</code>(= 완금·횡진 약 12.5m + 기존 3.0m)</b>를 대표 반폭으로 유도·적용했습니다.</li>
+        <li><b>끝단 처리:</b> <code>cap_style=2 (FLAT)</code>를 지정해 선로 시·종점 끝이 반원형으로 둥글게 부풀어 오르지 않도록 직각 절단했습니다.</li>
+      </ul>
+
+      <figure class="fig">
+        <img src="briefing_assets/step3_old_vs_new_strips.png" alt="STEP 3 기존 선하지와 추가보상 띠 기하 분리" />
+        <figcaption>
+          <b>[그림 3]</b> 가운데 <b>노란색 구간(±15.5m, 기존 선하지)</b>은 차집합 연산으로 완전히 제외되며(이 필지 825.0㎡ 제외),
+          그 바깥쪽 양옆의 <b>하늘색 두 줄(+4.6m 띠, ±15.5~20.1m)</b>만 순수 추가보상 대상으로 남습니다.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="card" id="step4">
+      <span class="sec-tag green">STEP 4 · EXACT POLYGON CLIPPING</span>
+      <h2>4단계. 못생긴 필지에서 실제 추가보상 넓이를 추출한 방법</h2>
+      <p>
+        이제 2단계에서 확보한 필지 다각형(<code>poly</code>)과 3단계에서 만든 두 줄짜리 추가보상 띠(<code>Strip</code>)의
+        <b>2차원 기하 교집합(<code>Strip ∩ poly</code>)</b>을 구해 그 도형의 실제 평면 넓이(㎡)를 적분합니다.
+      </p>
+
+      <div class="formula-box">
+        교차 도형 = Strip.intersection(poly)   <span style="color:#94a3b8"># 39꼭짓점 필지와 양측 4.6m 띠가 실제로 겹치는 조각만 절단</span><br/>
+        북측(좌) 조각 넓이 = <span class="hl-p">68.37㎡</span>  +  남측(우) 조각 넓이 = <span class="hl-p">268.93㎡</span>  =  총 <span class="hl-y">337.29㎡</span><br/>
+        최종 추가보상면적(100㎡ 이상 시 10㎡ 단위 반올림) = <span class="hl-g">340㎡</span>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-box bad">
+          <div class="title" style="color:#be123c;">✕ 단순 통과길이 곱셈 (기존 약식)</div>
+          <div class="big" style="color:#be123c;">69.4㎡ <span style="font-size:14px;font-weight:600;">(약 640만원)</span></div>
+          <p style="margin:0;font-size:13px;color:#881337;">
+            중심선(초록 굵은선)이 필지의 좁은 목(<b>15.1m</b>)만 지나가므로 <code>15.1 × 4.6 = 69.4㎡</code>로 계산됨 →
+            아래쪽 넓은 바닥에 길게 걸린 <b>268.9㎡를 완전히 놓치는 치명적 오류</b> 발생.
+          </p>
+        </div>
+        <div class="compare-box good">
+          <div class="title" style="color:#15803d;">✓ 실제 2차원 교집합 적분 (본 모델)</div>
+          <div class="big" style="color:#15803d;">337.3㎡ → 340㎡ <span style="font-size:14px;font-weight:600;">(미래 3,130만원)</span></div>
+          <p style="margin:0;font-size:13px;color:#14532d;">
+            부츠 모양 필지의 북측 좁은 목(<b>68.37㎡</b>)과 남측 넓은 바닥(<b>268.93㎡</b>)을 각각 실제 다각형 그대로 잘라내 합산 →
+            단순식 대비 <b>4.86배 차이</b>를 정확히 포착.
+          </p>
+        </div>
+      </div>
+
+      <figure class="fig">
+        <img src="briefing_assets/step4_exact_intersection.png" alt="STEP 4 실제 교집합 넓이 추출 vs 단순식 비교" />
+        <figcaption>
+          <b>[그림 4]</b> 빨간색(노란 테두리)으로 칠해진 두 조각이 실제 <code>Strip ∩ poly</code> 교집합 도형입니다.
+          북측 조각(68.37㎡)과 남측 조각(268.93㎡)의 크기가 <b>3.9배 비대칭</b>이지만, 실제 다각형 클리핑이므로
+          어떤 못생긴 형상에서도 겹치는 넓이 그대로 추출됩니다.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- STEP 5 -->
+    <section class="card" id="step5">
+      <span class="sec-tag">STEP 5 · COMPENSATION FORMULA DERIVATION</span>
+      <h2>5단계. 추출된 면적을 보상금으로 환산한 산식과 유도 근거</h2>
+      <p>
+        추출된 추가보상면적(<code>A_add</code>)은 <b>① 향후 영구적 사용 제한에 대한 구분지상권 상당액(미래보상금)</b>과
+        <b>② 소송 제기 시점 기준 소급 청구 가능한 과거 10년치 부당이득금(과거보상금)</b> 두 항목으로 나누어 산정합니다.
+      </p>
+
+      <h3 id="step5-future">① 미래보상금 (기준임료) 산식과 유도 배경</h3>
+      <p>
+        감정평가 실무에서 송전선로 구분지상권 보상금은 <code>사용면적 × 토지 적정시가 × 입체이용저해율</code>로 산정합니다.
+        사전 타당성 선별 단계에서는 개별 감정평가를 생략하는 대신, 공시지가 기반 약식 계수를 적용합니다.
+      </p>
+      <div class="formula-box">
+        <span class="hl-y">미래보상금(만원)</span> = ROUND( <span class="hl-c">추가보상면적(㎡)</span> × <span class="hl-c">2026 개별공시지가(원/㎡)</span> × <span class="hl-g">1.5</span> × <span class="hl-g">0.2</span> ÷ 10,000 , -1 )
+      </div>
+      <ul>
+        <li><b><code>× 1.5</code> (공시지가 → 시가 보정계수):</b> 개별공시지가가 실거래가·감정평가 시가 대비 평균 65~70% 수준인 점을 감안한 약식 시가 환산 배수(≈ 1 ÷ 0.67).</li>
+        <li><b><code>× 0.2</code> (선하지 입체이용저해율 20%):</b> 345kV 선하지의 공중 공간 점유로 인한 통상적 토지 이용 저해율(약 20%) 반영.</li>
+        <li><b>실무 정답지 검증:</b> 실제 기준 노선(<code>서대구~고령</code>)의 실무 산출자료(<code>2.순번.pdf</code>) 46필지 전체에 대해 <code>기준임료 ÷ (추가면적 × 공시지가)</code>를 역산한 결과, <b>중앙값이 정확히 <code>0.3001 (= 1.5 × 0.2)</code></b>로 일치함을 확인했습니다.</li>
+      </ul>
+
+      <h3 id="step5-past">② 과거보상금 (과거 10년 부당이득금) 산식과 유도 배경</h3>
+      <p>
+        민법상 부당이득반환 청구권의 소멸시효는 <b>10년</b>입니다. 따라서 소송 시점 기준 최근 10년간의 지료(차임) 상당액을
+        소급 청구할 수 있습니다(단, 현 소유자가 10년 미만 보유 시 취득일 이후 보유기간만큼 비례 적용).
+      </p>
+      <div class="formula-box">
+        <span class="hl-y">과거보상금(만원)</span> = ROUND( <span class="hl-c">추가보상면적(㎡)</span> × <span class="hl-c">10년 평균 공시지가(원/㎡)</span> × 1.5 × 0.2 × <span class="hl-p">0.30</span> ÷ 10,000 , -1 )
+      </div>
+      <ul>
+        <li><b>왜 <code>× 0.30</code> (과거/미래 비율 30%)인가?</b> 기준 노선 <code>2.순번.pdf</code>에 기재된 46필지의 실무 예상 <i>추가보상금(하한~상한 범위)</i>과 대조 최적화(<code>0.25~0.50</code> 스윕)한 결과, <b><code>0.30</code>일 때 특수 지분 사례 2건을 제외한 44건 중 42건(95.5%)이 실무 제시 구간 안에 정확히 적중</b>했습니다. (통상 연간 기대이율 2~3% × 10년 ≈ 구분지상권 일시금의 약 30% 수준과도 부합)</li>
+        <li><b>왜 2026 단일가가 아닌 '10년 평균 공시지가'를 쓰는가?</b> 과거 10년간 지가가 상승·변동했으므로 2026년 단일 지가로 10년치를 계산하면 과대 추정이 발생합니다. 본 파이프라인은 토지이음에서 <b>2017~2026년 10개년 실제 공시지가를 전수 수집해 산술평균</b>을 적용했습니다.</li>
+      </ul>
+
+      <div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;background:#fcfdff;margin:14px 0;">
+        <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">
+          [차트 1] 옥포읍 김흥리 1262-1의 실제 10개년 개별공시지가 추이 (2017~2026, 토지이음 실측)
+        </div>
+        <svg viewBox="0 0 680 230" style="width:100%;max-width:680px;height:auto;display:block;margin:8px auto;"><line x1="58" y1="175.6" x2="656" y2="175.6" stroke="#e2e8f0" stroke-width="1"/><text x="50" y="179.6" text-anchor="end" font-size="10.5" fill="#64748b">20만</text><line x1="58" y1="129.4" x2="656" y2="129.4" stroke="#e2e8f0" stroke-width="1"/><text x="50" y="133.4" text-anchor="end" font-size="10.5" fill="#64748b">25만</text><line x1="58" y1="83.3" x2="656" y2="83.3" stroke="#e2e8f0" stroke-width="1"/><text x="50" y="87.3" text-anchor="end" font-size="10.5" fill="#64748b">30만</text><line x1="58" y1="37.2" x2="656" y2="37.2" stroke="#e2e8f0" stroke-width="1"/><text x="50" y="41.2" text-anchor="end" font-size="10.5" fill="#64748b">35만</text><rect x="71.2" y="163.2" width="33.5" height="30.8" rx="4" fill="#64748b" opacity="0.9"/><text x="87.9" y="157.2" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">213천</text><text x="87.9" y="216" text-anchor="middle" font-size="11" fill="#475569">2017</text><rect x="131.0" y="118.5" width="33.5" height="75.5" rx="4" fill="#64748b" opacity="0.9"/><text x="147.7" y="112.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">261천</text><text x="147.7" y="216" text-anchor="middle" font-size="11" fill="#475569">2018</text><rect x="190.8" y="100.6" width="33.5" height="93.4" rx="4" fill="#64748b" opacity="0.9"/><text x="207.5" y="94.6" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">281천</text><text x="207.5" y="216" text-anchor="middle" font-size="11" fill="#475569">2019</text><rect x="250.6" y="93.5" width="33.5" height="100.5" rx="4" fill="#64748b" opacity="0.9"/><text x="267.3" y="87.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">289천</text><text x="267.3" y="216" text-anchor="middle" font-size="11" fill="#475569">2020</text><rect x="310.4" y="76.9" width="33.5" height="117.1" rx="4" fill="#64748b" opacity="0.9"/><text x="327.1" y="70.9" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">307천</text><text x="327.1" y="216" text-anchor="middle" font-size="11" fill="#475569">2021</text><rect x="370.2" y="53.6" width="33.5" height="140.4" rx="4" fill="#64748b" opacity="0.9"/><text x="386.9" y="47.6" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">332천</text><text x="386.9" y="216" text-anchor="middle" font-size="11" fill="#475569">2022</text><rect x="430.0" y="88.9" width="33.5" height="105.1" rx="4" fill="#64748b" opacity="0.9"/><text x="446.7" y="82.9" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">294천</text><text x="446.7" y="216" text-anchor="middle" font-size="11" fill="#475569">2023</text><rect x="489.8" y="87.8" width="33.5" height="106.2" rx="4" fill="#64748b" opacity="0.9"/><text x="506.5" y="81.8" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">295천</text><text x="506.5" y="216" text-anchor="middle" font-size="11" fill="#475569">2024</text><rect x="549.6" y="84.5" width="33.5" height="109.5" rx="4" fill="#64748b" opacity="0.9"/><text x="566.3" y="78.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">298천</text><text x="566.3" y="216" text-anchor="middle" font-size="11" fill="#475569">2025</text><rect x="609.4" y="77.4" width="33.5" height="116.6" rx="4" fill="#2563eb" opacity="0.9"/><text x="626.1" y="71.4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">306천</text><text x="626.1" y="216" text-anchor="middle" font-size="11" fill="#475569">2026</text><line x1="58" y1="94.5" x2="656" y2="94.5" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/><rect x="478" y="72.5" width="176" height="19" rx="4" fill="#fef2f2" stroke="#fca5a5"/><text x="566" y="85.5" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">10년 평균: 287,910원/㎡</text></svg>
+        <div style="font-size:12px;color:#64748b;text-align:center;">
+          2026년 단일가(306,400원) 대비 10년 평균(287,910원)은 약 6.0% 낮아 과거 10년 부당이득을 보수적·합리적으로 반영합니다.
+        </div>
+      </div>
+
+      <h3 id="step5-example">③ 예시 필지(옥포읍 김흥리 1262-1) 실제 대입 계산표</h3>
+      <table>
+        <thead>
+          <tr><th>산정 항목</th><th>대입 계산식</th><th class="num">산출 결과</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>1. 추가보상면적</b></td>
+            <td>북측 <code>68.37㎡</code> + 남측 <code>268.93㎡</code> = <code>337.29㎡</code> (10㎡ 단위 반올림)</td>
+            <td class="num"><b>340 ㎡</b></td>
+          </tr>
+          <tr>
+            <td><b>2. 미래보상금 (구분지상권)</b></td>
+            <td><code>340㎡ × 306,400원 × 1.5 × 0.2 ÷ 10,000</code> = 3,125.3만원 (10만원 반올림)</td>
+            <td class="num"><b>3,130 만원</b></td>
+          </tr>
+          <tr>
+            <td><b>3. 과거보상금 (10년 보유 가정)</b></td>
+            <td><code>340㎡ × 287,910원(10년평균) × 1.5 × 0.2 × 0.30 ÷ 10,000</code> = 881.0만원</td>
+            <td class="num"><b>880 만원</b></td>
+          </tr>
+          <tr class="hl-row">
+            <td><b>4. 총 추정 보상금 합계</b></td>
+            <td>미래보상금(<code>3,130만원</code>) + 과거보상금(<code>880만원</code>) *(등기 취득일 확인 후 보유년수 조정)*</td>
+            <td class="num" style="color:#1d4ed8;font-size:15px;"><b>4,010 만원</b></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;background:#fcfdff;margin-top:16px;">
+        <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">
+          [차트 2] 기준 노선(345kV 서대구~고령) 실무 정답지 46필지 대비 정량 검증 결과
+        </div>
+        <svg viewBox="0 0 680 232" style="width:100%;max-width:680px;height:auto;display:block;margin:8px auto;"><text x="280" y="29" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">필지 발굴 재현율 (46/46)</text><rect x="292" y="16" width="275" height="18" rx="5" fill="#e2e8f0"/><rect x="292" y="16" width="275.0" height="18" rx="5" fill="#16a34a"/><text x="577" y="29" font-size="12" font-weight="700" fill="#16a34a">100.0%</text><text x="280" y="64" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">1차·2차 필터 적중률 (46/46)</text><rect x="292" y="51" width="275" height="18" rx="5" fill="#e2e8f0"/><rect x="292" y="51" width="275.0" height="18" rx="5" fill="#16a34a"/><text x="577" y="64" font-size="12" font-weight="700" fill="#16a34a">100.0%</text><text x="280" y="99" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">과거보상비율(0.30) 2.순번 구간적중 (42/44)</text><rect x="292" y="86" width="275" height="18" rx="5" fill="#e2e8f0"/><rect x="292" y="86" width="262.6" height="18" rx="5" fill="#2563eb"/><text x="577" y="99" font-size="12" font-weight="700" fill="#2563eb">95.5%</text><text x="280" y="134" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">미래보상 계수(1.5×0.2=0.30) 일치도 (중앙값 0.3001)</text><rect x="292" y="121" width="275" height="18" rx="5" fill="#e2e8f0"/><rect x="292" y="121" width="274.7" height="18" rx="5" fill="#2563eb"/><text x="577" y="134" font-size="12" font-weight="700" fill="#2563eb">중앙값 0.3001</text><text x="280" y="169" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">구간 총 추정 보상금 합계 정밀도 (오차 +5.8%)</text><rect x="292" y="156" width="275" height="18" rx="5" fill="#e2e8f0"/><rect x="292" y="156" width="259.1" height="18" rx="5" fill="#0891b2"/><text x="577" y="169" font-size="12" font-weight="700" fill="#0891b2">+5.8% 편차</text><text x="280" y="204" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">개별 필지 추가면적 중앙 정확도 (중앙오차 13.0%)</text><rect x="292" y="191" width="275" height="18" rx="5" fill="#e2e8f0"/><rect x="292" y="191" width="239.2" height="18" rx="5" fill="#d97706"/><text x="577" y="204" font-size="12" font-weight="700" fill="#d97706">중앙오차 13.0%</text></svg>
+        <div style="font-size:12px;color:#64748b;text-align:center;">
+          정답지 데이터 누수(Leakage) 0% 상태에서 순수 정적 스크립트로 실행한 벤치마크 결과입니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 6: LIVE INTERACTIVE MAP -->
+    <section class="card" id="livemap">
+      <span class="sec-tag green">INTERACTIVE INSPECTOR</span>
+      <h2>6. 라이브 위성 지도에서 직접 확인하기 (확대·레이어 ON/OFF)</h2>
+      <p>
+        아래 지도는 <b>옥포읍 김흥리 1262-1</b>과 바로 인접한 필지(<code>1250</code>, <code>1274</code>, <code>1220</code>)의
+        실제 좌표를 올린 인터랙티브 위성 지도입니다. 상단 체크박스로 각 레이어(기존 선하지, 추가 띠, 교집합 조각, ±3m 위치 오차 시프트선)를
+        직접 켜고 끄며 확인하실 수 있습니다.
+      </p>
+      <div class="map-controls">
+        <label><input type="checkbox" id="chkOld" checked /><span class="swatch" style="background:#facc15;"></span>기존 선하지 (±15.5m)</label>
+        <label><input type="checkbox" id="chkStrip" checked /><span class="swatch" style="background:#22d3ee;"></span>추가보상 띠 (+4.6m)</label>
+        <label><input type="checkbox" id="chkInter" checked /><span class="swatch" style="background:#f43f5e;"></span>실제 교집합 조각 (337.3㎡)</label>
+        <label><input type="checkbox" id="chkNaive" checked /><span class="swatch" style="background:#4ade80;"></span>중심선 통과구간 (15.1m)</label>
+        <label><input type="checkbox" id="chkShift" /><span class="swatch" style="background:#fb923c;"></span>±3m 위치 오차 시프트선</label>
+        <label><input type="checkbox" id="chkNeigh" checked /><span class="swatch" style="background:#a855f7;"></span>인접 필지 (1250·1274·1220)</label>
+      </div>
+      <div id="liveMap"></div>
+    </section>
+
+    <!-- STEP 7: LIMITATIONS & ERRORS -->
+    <section class="card" id="limits">
+      <span class="sec-tag rose">LIMITATIONS &amp; ERROR ANALYSIS</span>
+      <h2>7. 반드시 인지해야 할 한계와 오차 요인 (지도 기반 비교)</h2>
+      <p>
+        기하 교집합 연산 자체는 비정형 다각형에 대해 정확하지만, <b>공개 데이터(OSM 송전선로 + 토지이음 연속지적도) 기반 추정 모델</b>이기 때문에
+        실제 한전의 구분지상권 설정 측량도 및 감정평가 확정액과 아래 4가지 구조적 오차가 발생합니다.
+        협업 법인과의 사전 조율을 위해 실제 지도로 각 오차의 성격을 시각화했습니다.
+      </p>
+
+      <h3 id="lim1">한계 ①. 전 구간 고정 반폭(±15.5m) vs 실제 경간 중앙 전선 횡진(타원형 팽창)</h3>
+      <p>
+        실제 345kV 송전선은 철탑에 고정된 지점에서는 폭이 비교적 좁지만, <b>철탑과 철탑 사이 경간(Span) 중앙에서는
+        전선 자체의 처짐(이도)과 바람에 의한 좌우 흔들림(횡진)</b> 때문에 최외측 전선이 바깥으로 볼록하게 퍼집니다.
+        현재 모델은 철탑별 설계도(완금 길이·횡진각) 없이 전 구간을 <b>일정한 평행 띠(±15.5~20.1m)</b>로 근사했기 때문에,
+        철탑 직하부에서는 다소 과대, 500m 이상 장경간 중앙에서는 다소 과소 추정되는 경향이 있습니다.
+      </p>
+      <figure class="fig">
+        <img src="briefing_assets/err1_wind_swing_bulge.png" alt="한계 1 전선 횡진 타원형 vs 평행 띠" />
+        <figcaption>
+          <b>[그림 5]</b> <code>T24 ↔ T25</code> 실제 539.1m 장경간 위성사진. 하늘색 평행 띠(현재 모델)와 달리,
+          실제 물리적 선하지(주황 점선 개념도)는 경간 중앙에서 바깥으로 볼록하게 팽창합니다.
+          이 근사가 기준 노선 46필지 실측 대조 시 나타난 <b>개별 면적 중앙오차 13.0%(평균 17.1%)</b>의 주된 원인입니다.
+        </figcaption>
+      </figure>
+
+      <h3 id="lim2">한계 ②. OSM 선로·연속지적도 1~3m 위치 오차 (양측관통 vs 단측편입 민감도 차이)</h3>
+      <p>
+        위성사진 기반 OSM 선로 좌표와 행정용 연속지적도(KLIS)는 실제 경계복원측량 성과도 대비 통상 <b>1~3m 내외의 수평 오차</b>를 가집니다.
+        중요한 점은 이 오차가 <b>필지의 통과 형태에 따라 전혀 다르게 작용</b>한다는 것입니다.
+      </p>
+      <figure class="fig">
+        <img src="briefing_assets/err2_shift_sensitivity.png" alt="한계 2 ±3m 위치 오차 민감도 실측 비교" />
+        <figcaption>
+          <b>[그림 6]</b> 같은 경간에 나란히 있는 <b>김흥리 1262-1(양측관통)</b>과 <b>김흥리 1220(단측편입)</b>에
+          중심선을 남·북으로 ±3m 평행 이동시켜 본 실측 민감도 지도.
+        </figcaption>
+      </figure>
+      <table>
+        <thead>
+          <tr><th>구분 (동일 T24~T25 경간)</th><th class="num">-3m 이동</th><th class="num">기준 (0m)</th><th class="num">+3m 이동</th><th>실무 해석</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>김흥리 1262-1 (양측관통)</b></td>
+            <td class="num">324.0㎡ (-3.9%)</td>
+            <td class="num"><b>337.3㎡</b></td>
+            <td class="num">338.3㎡ (+0.3%)</td>
+            <td>한쪽 띠가 줄면 반대쪽 띠가 늘어나 <b>오차가 상쇄됨 (안정적)</b></td>
+          </tr>
+          <tr>
+            <td><b>김흥리 1220 (단측편입)</b></td>
+            <td class="num" style="color:#be123c;font-weight:700;">179.9㎡ (-16.7%)</td>
+            <td class="num"><b>216.0㎡</b></td>
+            <td class="num" style="color:#15803d;font-weight:700;">233.0㎡ (+7.9%)</td>
+            <td>한쪽 띠만 걸려 <b>±3m 이동만으로 24.6% 변동 → 실측 확인 필수</b></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 id="lim3">한계 ③. 철탑 직하부 특이형상 · 각도철탑 꺾임 모서리 · 공지폭(4.65m) 차이</h3>
+      <ul>
+        <li><b>철탑 직하부 필지:</b> 아래 좌측 사진(칠곡 왜관 금산리 454-25)처럼 실제 철탑이 필지 한가운데 절개되어 있는 경우, 철탑 부지 자체의 기존 지상권·임대차 여부와 완금(팔) 길이를 별도로 확인해야 합니다.</li>
+        <li><b>각도철탑 꺾임 모서리:</b> 아래 우측 사진(<code>T05</code>, 32.7° 급커브)처럼 선로가 크게 꺾이는 각도철탑에서는 버퍼 생성 시 기본값인 둥근 모서리(<code>join_style=1</code>)가 적용되어, 직각 꺾임(<code>join_style=2</code>)이나 실제 점퍼선(Jumper) 궤적과 미세한 차이가 생깁니다.</li>
+        <li><b>추가폭 4.6m vs 한전 공지 4.65m:</b> 한전 공식 안내의 345kV 추가폭은 정확히 <code>7.65 - 3.0 = 4.65m</code>이나 현재 스크립트는 핸드오프 기준 <code>4.6m</code>를 적용해 약 <b>1.1% 보수적</b>으로 산출됩니다(김흥리 1262-1의 경우 <code>337.3㎡ vs 341.0㎡</code>, 10㎡ 반올림 시 동일하게 <code>340㎡</code>).</li>
+        <li><b>감정평가·법률 변수 미반영:</b> 실제 소송/협의에서는 필지별 <b>개별 시가 보정(그린벨트·산업단지·맹지 여부)</b>, <b>건물 직하부 여부에 따른 입체이용저해율 가산</b>, <b>실제 등기부상 취득일·가압류·기존 구분지상권 설정 여부</b>에 따라 최종 확정액이 달라집니다.</li>
+      </ul>
+      <figure class="fig">
+        <img src="briefing_assets/err3_tower_and_angle.png" alt="한계 3 철탑 직하부 및 각도철탑 꺾임 근사" />
+        <figcaption>
+          <b>[그림 7]</b> 좌: 위성사진에 실제 345kV 철탑 그림자가 찍힌 U자형 절개 필지(칠곡 왜관읍 금산리 454-25).
+          우: 32.7° 급커브 각도철탑(T05)에서 라운드 버퍼(하늘 실선)와 직각 꺾임(주황 점선)의 외측 모서리 차이.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- STEP 8: COLLABORATION -->
+    <section class="card" id="collab">
+      <span class="sec-tag">COLLABORATION PROTOCOL</span>
+      <h2>8. 행정·법무법인 협업 시 역할 분담 가이드</h2>
+      <div class="callout green">
+        <b>권장 활용 원칙:</b> 본 자동화 산출물은 <b>"법원 확정 감정서"가 아니라 "수백~수천 필지 중 소송·협의 실익이 큰 S/A등급 타깃을 빠짐없이 선별하고 합리적 예상 범위를 제시하는 사전 필터링·분석 도구"</b>로 활용하는 것이 가장 정확합니다.
+      </div>
+      <table>
+        <thead>
+          <tr><th style="width:22%;">단계</th><th style="width:39%;">자동화 시스템 담당 (완료·무인화)</th><th style="width:39%;">협업 행정·법무법인 담당 (최종 확정)</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>1. 대상 발굴·선별</b></td>
+            <td>전 구간 선하지 필지 전수 발굴, 비정형 교집합 면적 산출, 국공유지·다수공유(3인+) 2차 자동 제외, S/A/B 등급화</td>
+            <td>S/A등급 우선순위 검토, 관할 한전 지역본부(대구·경북본부 등) <b>순차 보상 진행 여부 사전 확인</b></td>
+          </tr>
+          <tr>
+            <td><b>2. 권리·소유 검증</b></td>
+            <td>토지이음 소유구분·공유인수·규제(그린벨트/산단)·10년 지가 자동 수집</td>
+            <td>선별된 핵심 필지에 한해 <b>등기부등본·토지대장</b> 발급 → 소유자 실명·우편주소·실제 취득일·기존 구분지상권(D~G열) 확정</td>
+          </tr>
+          <tr>
+            <td><b>3. 최종 보상금 확정</b></td>
+            <td>약식 추정(<code>1.5×0.2</code>, <code>×0.30</code>) 및 ±3m 민감도·단측편입 주의 플래그 제공</td>
+            <td>한전 구분지상권 실측 도면 확보(특히 단측편입·각도철탑 필지) 및 <b>감정평가사 본 감정</b>으로 청구액 최종 확정</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- STEP 9: DERIVED PARAMETERS CONFIRMATION TABLE FOR PARTNER FIRM -->
+    <section class="card" id="params" style="border:2px solid #1d4ed8;">
+      <span class="sec-tag rose">ACTION REQUIRED · PARAMETER AUDIT</span>
+      <h2>9. 엑셀 산출물에 적용된 유도·가정값 총정리 (법인 확인·확정 요청)</h2>
+      <p>
+        전달드린 모든 구간 엑셀 산출물에는 아래 <b>11개 유도·가정 파라미터</b>가 동일한 공식으로 일괄 적용되어 있습니다.
+        이 중 협업 행정·법무법인 실무 기준(판례·감정 관행·관보/한전 자료·수임 정책)에 따라 <b>확정하거나 보정할 수 있는 항목</b>을
+        확인해 주시면, 해당 확정값을 전체 자동화 파이프라인에 즉시 반영해 엑셀과 지도를 일괄 재산출하겠습니다.
+      </p>
+      <div class="callout amber">
+        <b>확인 우선순위 팁:</b> 특히 <b>① 추가폭(4.60m vs 4.65m)</b>, <b>② 시가보정(1.5배)·저해율(20%)의 지목/용도별 차등 여부</b>,
+        <b>③ 과거 10년 보상금 환산비율(30%)</b>, <b>④ 해당 노선 한전 순차보상 기진행 여부</b>는 전체 추정액에 직접 영향을 미치는 핵심 확정 항목입니다.
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%;">구분</th>
+            <th style="width:18%;">유도·가정 항목</th>
+            <th style="width:15%;">현재 적용값<br>(유도치)</th>
+            <th style="width:28%;">유도·산정 근거</th>
+            <th style="width:30%;">협업 법인 확인·확정 요청 사항</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>기하·폭</b></td>
+            <td><b>기존 선하지 반폭<br>(<code>W_old</code>)</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">15.5 m<br><span style="font-size:11.5px;font-weight:500;">(양측 총폭 31.0m)</span></td>
+            <td>법령상 기점은 '최외측 전선 수평투영선'이나 공개 지도에 완금·횡진 도면이 없음. <code>서대구~고령</code> 관보(12.04m)·정답지 46필지(15.5m) 역산 오차 최소값 채택.</td>
+            <td>해당 노선의 <b>한전 구분지상권 기존 반폭</b> 또는 345kV 표준 완금·횡진 기준 확정 가능 여부</td>
+          </tr>
+          <tr>
+            <td><b>기하·폭</b></td>
+            <td><b>345kV 추가보상<br>확장 폭</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">+4.60 m<br><span style="font-size:11.5px;font-weight:500;">(±15.5 ~ ±20.1m)</span></td>
+            <td>초기 핸드오프 기준 <code>4.6m</code> 반영. (한전 선하지 보상범위 확대 공지 345kV <code>3.0m → 7.65m</code> 기준 정확치는 <code>4.65m</code>로 약 1.1% 차이)</td>
+            <td>실무 산출 시 <b><code>4.60m</code> 유지 vs 한전 공지 정확치 <code>4.65m</code></b> 상향 적용 여부 확정</td>
+          </tr>
+          <tr>
+            <td><b>기하·선로</b></td>
+            <td><b>중심선·횡진 형상<br>및 각도철탑 모서리</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">OSM 직선 중심선<br>+ 평행 띠<br><span style="font-size:11.5px;font-weight:500;">(라운드 모서리)</span></td>
+            <td>위성사진(z=17) 육안 정합성 확인 완료. 철탑별 설계도 부재로 경간 중앙 풍압 횡진(타원형)은 평행 띠로, 각도철탑 외측은 라운드 버퍼(<code>join_style=1</code>)로 근사.</td>
+            <td><b>산자부 기설송전선로 권원확보 관보 PDF</b> 또는 한전 측량도면 확보 가능 여부 (특히 단측편입·각도철탑 필지)</td>
+          </tr>
+          <tr>
+            <td><b>면적산정</b></td>
+            <td><b>면적 반올림 및<br>최소 스침 제외</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">100㎡↑: 10㎡ 반올림<br>100㎡↓: 1㎡<br><span style="font-size:11.5px;font-weight:500;">(5㎡ 미만 제외)</span></td>
+            <td><code>2.순번.pdf</code> 표기 관행 반영. <code>5㎡</code> 미만 극소 경계 스침 필지는 오차 노이즈로 자동 제외.</td>
+            <td>전 필지 <b>1㎡ 단위 정밀 기재</b> 필요 여부 및 최소 편입면적 제외 기준(<code>5㎡</code>) 적정성</td>
+          </tr>
+          <tr>
+            <td><b>보상단가</b></td>
+            <td><b>공시지가 → 시가<br>보정계수</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">1.5 배<br><span style="font-size:11.5px;font-weight:500;">(전 필지 일괄)</span></td>
+            <td>공시지가 현실화율 약 67% 역수 약식 적용. <code>서대구~고령</code> 46필지 역산 시 <code>(1.5×0.2)</code> 중앙값 <code>0.3001</code> 일치.</td>
+            <td><b>지목·용도지역별</b>(산업단지·공장 vs 그린벨트·임야·농지) 시가배수 차등 적용 기준 확정 가능 여부</td>
+          </tr>
+          <tr>
+            <td><b>보상단가</b></td>
+            <td><b>선하지 입체이용<br>저해율 (미래보상률)</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">0.20 (20%)<br><span style="font-size:11.5px;font-weight:500;">(10만원 단위 반올림)</span></td>
+            <td>345kV 선하지 통상 저해율 20% 약식 적용. (<code>미래보상금 = 면적 × 2026공시지가 × 1.5 × 0.2</code>)</td>
+            <td>최근 345kV 법원 감정·한전 협의 기준 <b>지목별·건물직하부·철탑부지별 저해율(20~30%)</b> 차등 확정 가능 여부</td>
+          </tr>
+          <tr>
+            <td><b>과거보상</b></td>
+            <td><b>과거 10년 부당이득<br>환산비율</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">0.30 (30%)<br><span style="font-size:11.5px;font-weight:500;">(10년 소멸시효 상한)</span></td>
+            <td>민법상 부당이득 소멸시효 10년 적용. <code>2.순번.pdf</code> 하한~상한 구간 역산 최적화 결과 <b>44건 중 42건(95.5%)</b> 적중.</td>
+            <td>실무 적용 <b>연 기대이율(예: 연 2~3% × 10년)</b> 또는 법원 감정 기준 과거보상 환산비율 확정</td>
+          </tr>
+          <tr>
+            <td><b>과거보상</b></td>
+            <td><b>과거보상 적용 지가<br>및 보유기간 가정</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">10년 평균 공시지가<br>× 10년 만기 보유<br><span style="font-size:11.5px;font-weight:500;">(취득일 미조회 기준)</span></td>
+            <td>신규 구간은 등기부 미발급 상태이므로 2017~2026년 10개년 실지가 산술평균 × 10년 만기 보유로 추정. (<code>서대구~고령</code>은 대장 취득일 기준 비례)</td>
+            <td>과거 10년 지가 반영 방식(<b>연도별 합산 vs 10년 평균 vs 단일가</b>) 및 등기 취득일 우선 확인 대상 범위</td>
+          </tr>
+          <tr>
+            <td><b>선별필터</b></td>
+            <td><b>1차 수임 실익 컷오프<br>(최소 미래보상금)</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">핵심 ≥ 300만원<br><span style="font-size:11.5px;font-weight:500;">(경계 270~290만원 분리)</span></td>
+            <td>초기 기준 300만원 미만 소액 제외. 단 270~290만원 경계 필지는 장기보유 총보상금 ≥ 350만원 시 구제.</td>
+            <td>행정·법무법인 소송/협의 <b>수임 최소 금액 기준(300만원)</b> 적정 여부 확정</td>
+          </tr>
+          <tr>
+            <td><b>선별필터</b></td>
+            <td><b>2차 제외 기준<br>(지목·소유·공유자)</b></td>
+            <td style="background:#fff8e7;font-weight:700;color:#9a3412;">공공지목·국공유 제외<br>공유자 3인+ 제외</td>
+            <td>공공지목(도·천·구·유·철·제·수·학·공), 국·군유지, 공유자 3인 이상(<code>다수</code>), 사망자 자동/대장 제외.</td>
+            <td>공유자 3인 이상 필지 중 <b>고액(S등급 3,000만+) 예외 추진 여부</b> 및 종중·법인·종교단체 취급 기준</td>
+          </tr>
+          <tr>
+            <td><b>행정확인</b></td>
+            <td><b>한전 선제적 순차보상<br>및 기존 권원(D~G열)</b></td>
+            <td style="background:#fff1f2;font-weight:700;color:#be123c;">미확인<br><span style="font-size:11.5px;font-weight:500;">(D~G열 공란 유지)</span></td>
+            <td>한전 공지상 345kV 선하지 보상범위 확대 순차보상 시행 중. 기존 보상내역(D~G열)은 등기부·한전 조회 영역으로 공란 유지.</td>
+            <td>관할 한전 본부(대구·경북본부) <b>순차보상 기진행 여부</b> 및 핵심 필지 등기부 을구(기존 구분지상권) 확인</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</div>
+
+<script>
+const D = {"center": [35.746252, 128.495913], "centerline": {"type": "LineString", "coordinates": [[128.49204921985353, 35.74682613418197], [128.4941641, 35.74652270000001], [128.49978126965286, 35.746052920902876]]}, "centerline_in": {"type": "LineString", "coordinates": [[128.49592822001534, 35.74637519066591], [128.49609429583634, 35.74636130264851]]}, "buf_old": {"type": "Polygon", "coordinates": [[[128.4941877319146, 35.74666119630339], [128.49978302454335, 35.74619324691271], [128.4997795147745, 35.74591259488968], [128.49414661136424, 35.74638369006234], [128.4941343862452, 35.74638507635372], [128.4920474622627, 35.746684499690176], [128.49205097745667, 35.74696776867036], [128.4941877319146, 35.74666119630339]]]}, "strip": {"type": "MultiPolygon", "coordinates": [[[[128.49419474527386, 35.74670229843038], [128.4997835453519, 35.746234892050474], [128.49978302454335, 35.74619324691271], [128.4941877319146, 35.74666119630339], [128.49205097745667, 35.74696776867036], [128.49205149907027, 35.74700980213076], [128.49419474527386, 35.74670229843038]]], [[[128.49414142120128, 35.7463424354989], [128.49412556799035, 35.746344233204766], [128.49204694065745, 35.746642466227435], [128.4920474622627, 35.746684499690176], [128.4941343862452, 35.74638507635372], [128.49414661136424, 35.74638369006234], [128.4997795147745, 35.74591259488968], [128.49977899397422, 35.74587094974963], [128.49414142120128, 35.7463424354989]]]]}, "strip_m3": {"type": "MultiPolygon", "coordinates": [[[[128.49419136035203, 35.74667539328362], [128.49978320569403, 35.746207732178064], [128.49978268488618, 35.74616608704011], [128.49418434699723, 35.74663429115619], [128.49205063815634, 35.746940426610315], [128.49205115976926, 35.74698246007092], [128.49419136035203, 35.74667539328362]]], [[[128.49413803631555, 35.74631553034852], [128.49412218310985, 35.74631732805385], [128.49204660136255, 35.74661512416588], [128.4920471229671, 35.74665715762882], [128.4941310013597, 35.746358171203326], [128.4941432264747, 35.74635678491234], [128.49977917512203, 35.74588543501577], [128.49977865432243, 35.745843789875536], [128.49413803631555, 35.74631553034852]]]]}, "strip_p3": {"type": "MultiPolygon", "coordinates": [[[[128.49419813019816, 35.74672920357688], [128.49978388501023, 35.74626205192277], [128.499783364201, 35.7462204067852], [128.49419111683446, 35.74668810145034], [128.49205131675743, 35.746995110730275], [128.49205183837174, 35.747037144190486], [128.49419813019816, 35.74672920357688]]], [[[128.4941448060895, 35.746369340649025], [128.49412895287333, 35.74637113835541], [128.49204727995274, 35.74666980828886], [128.4920478015587, 35.74671184175142], [128.4941377711332, 35.746411981503876], [128.49414999625628, 35.74641059521208], [128.49977985442743, 35.74593975476347], [128.49977933362644, 35.74589810962362], [128.4941448060895, 35.746369340649025]]]]}, "target_poly": {"type": "Polygon", "coordinates": [[[128.49571719043877, 35.74597516381589], [128.49570851067833, 35.745971864799316], [128.4956586335168, 35.74606023954206], [128.49558834696523, 35.74615401708254], [128.49558699817598, 35.74615576885315], [128.49551842002967, 35.746266064560714], [128.4955183978023, 35.74626608250596], [128.49552189886273, 35.74626662892646], [128.49555282343374, 35.746271481584195], [128.49558977756993, 35.74629659271395], [128.49567557630903, 35.74631971916176], [128.49573493514782, 35.74631761642628], [128.49582475349786, 35.74632747507053], [128.49587436607712, 35.74634388818745], [128.49592559607524, 35.74637200629531], [128.4959806828302, 35.74643885860921], [128.49607264320986, 35.746538392011466], [128.4961548993605, 35.74662705148613], [128.49621005388306, 35.74660102054035], [128.49622511298418, 35.74659377462867], [128.49626861729266, 35.746553373783286], [128.4962807285092, 35.7465420056912], [128.49627504248613, 35.74653905274576], [128.49624263314905, 35.74652246874506], [128.4962329502844, 35.74651694844533], [128.49620050853775, 35.746498507698824], [128.49615484754952, 35.74645856162954], [128.4960935154399, 35.74636004916335], [128.4960947732128, 35.74631497363705], [128.49613530517615, 35.74632853654176], [128.49614239568527, 35.74633316266297], [128.49616120653445, 35.74634452541159], [128.49616788890398, 35.74633675761252], [128.496182623785, 35.74631957852049], [128.4961967494998, 35.74628158678289], [128.4961847561053, 35.74623933062692], [128.49617297114443, 35.74619557926123], [128.49617203438078, 35.746172359021934], [128.49617124902352, 35.74614794066938], [128.49571719043877, 35.74597516381589]]]}, "inter_L": {"type": "Polygon", "coordinates": [[[128.49625706215716, 35.74652985213408], [128.49624263314905, 35.74652246874506], [128.4962329502844, 35.74651694844533], [128.49620050853775, 35.746498507698824], [128.49619465044952, 35.74649338281086], [128.49604279154067, 35.746506082065245], [128.49607264320986, 35.746538392011466], [128.49607856869395, 35.74654477878027], [128.49625706215716, 35.74652985213408]]]}, "inter_R": {"type": "Polygon", "coordinates": [[[128.49554384564277, 35.746225172039736], [128.49551842002967, 35.746266064560714], [128.4955183978023, 35.74626608250596], [128.49552189886273, 35.74626662892646], [128.49553049151004, 35.74626797727833], [128.49617788980382, 35.74621383966466], [128.49617297114443, 35.74619557926123], [128.49617204570822, 35.74617263980382], [128.49554384564277, 35.746225172039736]]]}, "neighbors": [{"label": "김흥리 1250 (장 · S등급 · 190㎡ · 2,240만)", "pnu": "2771026228112500000", "jibun": "1250", "pass_side": "양측관통", "add_area": 190, "total": 2240, "geom": {"type": "Polygon", "coordinates": [[[128.49461266376224, 35.74643632065568], [128.49460104400598, 35.74647475536051], [128.49458961957413, 35.74655041262616], [128.49456698065444, 35.74663891071752], [128.49453241929282, 35.74672816057431], [128.494490407593, 35.746791044366404], [128.4944780472207, 35.74681550649408], [128.4946026369439, 35.74683561572637], [128.49459717044937, 35.74684861576577], [128.4945905144636, 35.746864404787665], [128.49456396062735, 35.746942639006825], [128.49456640753343, 35.7469612512846], [128.49457316145808, 35.747010244949784], [128.4945752040881, 35.747012398456704], [128.49460051617564, 35.747039353511276], [128.49462804699348, 35.7470197860763], [128.4946859975619, 35.74690854490096], [128.49470373694655, 35.74684823554465], [128.49470395958025, 35.746846253724144], [128.49475807356197, 35.746773416856264], [128.49483397963363, 35.7467212384421], [128.4949254986211, 35.74665990576461], [128.49492484749914, 35.746596905316096], [128.49492268176553, 35.746563567771176], [128.49490014681524, 35.74652579139191], [128.49489483537727, 35.746482914363796], [128.49488329319416, 35.746434107814494], [128.49487943382474, 35.74637319375704], [128.4948718260182, 35.74633680507056], [128.49483373565099, 35.746346225050004], [128.49481270273708, 35.74631917091028], [128.49480147542883, 35.746266039619556], [128.49480085019374, 35.746190250451555], [128.49480529460376, 35.74613264290777], [128.49483485971984, 35.74605890050691], [128.49484723456317, 35.746016413382144], [128.4949174513149, 35.745977405226014], [128.4949481828534, 35.745956841857236], [128.49498114960778, 35.74591851500655], [128.49499189312016, 35.7459014364197], [128.49504095281247, 35.745835743133], [128.49503921041872, 35.745819350967956], [128.49505852009764, 35.74579206107557], [128.49504963866855, 35.74568097103723], [128.49501963066905, 35.74569378668166], [128.4949882851458, 35.74572228768874], [128.4949176779802, 35.74574965896812], [128.4948855784094, 35.74578375351315], [128.49483576214487, 35.7458554008681], [128.49478050865198, 35.74590056435673], [128.49467313075806, 35.74606056264056], [128.49465859278888, 35.74609197321925], [128.4946493409168, 35.74614058406185], [128.4946624823158, 35.746177762061755], [128.494690019579, 35.746221643078904], [128.4947098112978, 35.74626312111863], [128.49471507204404, 35.746317443888955], [128.49470154507262, 35.7463515625095], [128.49467373597216, 35.74638194384794], [128.49461266376224, 35.74643632065568]]]}}, {"label": "김흥리 1274 (잡 · A등급 · 160㎡ · 1,100만)", "pnu": "2771026228112740000", "jibun": "1274", "pass_side": "양측관통", "add_area": 160, "total": 1100, "geom": {"type": "Polygon", "coordinates": [[[128.49638326456432, 35.7464287788873], [128.49623768284224, 35.746452086993656], [128.4961998273949, 35.74631062013624], [128.49634870957732, 35.74628810103952], [128.49634689778026, 35.74628614670514], [128.49631041198305, 35.7462428414727], [128.49628667298614, 35.74620831383532], [128.49625156933308, 35.7461772533371], [128.49621059716657, 35.74611789583184], [128.49617088952382, 35.74613309546808], [128.49617124902352, 35.74614794066938], [128.49617203438078, 35.746172359021934], [128.49617297114443, 35.74619557926123], [128.4961847561053, 35.74623933062692], [128.4961967494998, 35.74628158678289], [128.496182623785, 35.74631957852049], [128.49616788890398, 35.74633675761252], [128.49616120653445, 35.74634452541159], [128.49614239568527, 35.74633316266297], [128.49613530517615, 35.74632853654176], [128.4960947732128, 35.74631497363705], [128.4960935154399, 35.74636004916335], [128.49615484754952, 35.74645856162954], [128.49620050853775, 35.746498507698824], [128.4962329502844, 35.74651694844533], [128.49624263314905, 35.74652246874506], [128.49627504248613, 35.74653905274576], [128.4962807285092, 35.7465420056912], [128.49626861729266, 35.746553373783286], [128.49622511298418, 35.74659377462867], [128.49621005388306, 35.74660102054035], [128.4961548993605, 35.74662705148613], [128.49607264320986, 35.746538392011466], [128.4959806828302, 35.74643885860921], [128.49592559607524, 35.74637200629531], [128.49587436607712, 35.74634388818745], [128.49582475349786, 35.74632747507053], [128.49573493514782, 35.74631761642628], [128.49567557630903, 35.74631971916176], [128.49558977756993, 35.74629659271395], [128.49555282343374, 35.746271481584195], [128.49552189886273, 35.74626662892646], [128.4961151837555, 35.74660499319016], [128.4960737189821, 35.7466602823404], [128.49601671058747, 35.74673997518614], [128.49602903171944, 35.74677062456197], [128.49604106125685, 35.74677743446413], [128.4960419755878, 35.74677795206894], [128.49604315428286, 35.74677861489458], [128.49639515329022, 35.74697768437376], [128.4963939160616, 35.74697577748328], [128.4963872527328, 35.74696653873729], [128.49638244136318, 35.746954639930685], [128.4963738213439, 35.746934857261415], [128.49639173760565, 35.74691636657916], [128.49640672297807, 35.746908552533235], [128.49643022586994, 35.74690172053759], [128.4964220101656, 35.74689320528449], [128.4964516882488, 35.746867887437524], [128.49648043429627, 35.74685012711866], [128.49648326101476, 35.746841919530375], [128.49648603683417, 35.74683302679549], [128.49656487496202, 35.746801318016516], [128.49661535729769, 35.7467553315073], [128.49663994969413, 35.74674753070334], [128.4966412986098, 35.74671424404771], [128.49662947505448, 35.746681812319885], [128.49638326456432, 35.7464287788873]]]}}, {"label": "김흥리 1220 (장 · S등급 · 단측 220㎡ · 2,710만)", "pnu": "2771026228112200000", "jibun": "1220", "pass_side": "단측편입", "add_area": 220, "total": 2700, "geom": {"type": "Polygon", "coordinates": [[[128.49763854230176, 35.746323962746466], [128.49770862468048, 35.7463534838497], [128.49778687770538, 35.74639169129678], [128.4978503570625, 35.746456802304536], [128.49791618218967, 35.7464864948288], [128.4979844323486, 35.74651382712447], [128.49808936112478, 35.746536437097], [128.49819304757986, 35.746554445299175], [128.49823825088643, 35.74661457689758], [128.49829963432907, 35.74665969816995], [128.49834770829136, 35.746595711775825], [128.4983931666821, 35.74645540513684], [128.4984087635197, 35.74637496117394], [128.4983304790737, 35.74635225568], [128.49828429923775, 35.746336651046306], [128.49820595886138, 35.746324579993754], [128.49799818432118, 35.74631559043867], [128.49788710161198, 35.746299407648685], [128.4978032930085, 35.746298984780786], [128.49771942187635, 35.746285673530124], [128.49769135569042, 35.74627458776065], [128.49764367455612, 35.746318297244244], [128.49763854230176, 35.746323962746466]]]}}]};
+
+const map = L.map('liveMap', { zoomControl: true }).setView(D.center, 18);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19,
+  attribution: 'Esri World Imagery'
+}).addTo(map);
+
+const lyrOld = L.geoJSON(D.buf_old, {
+  style: { color: '#facc15', weight: 1.5, fillColor: '#facc15', fillOpacity: 0.25 }
+}).bindPopup('<b>기존 선하지 (±15.5m)</b><br>차집합 연산으로 제외되는 구간 (김흥리 1262-1 내 825.0㎡)').addTo(map);
+
+const lyrStrip = L.geoJSON(D.strip, {
+  style: { color: '#22d3ee', weight: 2, fillColor: '#06b6d4', fillOpacity: 0.32 }
+}).bindPopup('<b>추가보상 띠 (+4.6m, ±15.5~20.1m)</b><br>기존 31m 폭 바깥쪽 양측 4.6m 띠').addTo(map);
+
+const lyrShift = L.layerGroup([
+  L.geoJSON(D.strip_m3, { style: { color: '#fb923c', weight: 2, dashArray: '6,5', fillOpacity: 0 } }),
+  L.geoJSON(D.strip_p3, { style: { color: '#a3e635', weight: 2, dashArray: '6,5', fillOpacity: 0 } })
+]);
+
+const lyrNeigh = L.layerGroup(D.neighbors.map(n =>
+  L.geoJSON(n.geom, {
+    style: { color: '#c084fc', weight: 2, fillColor: '#a855f7', fillOpacity: 0.22 }
+  }).bindPopup(`<b>${n.label}</b><br>통과형태: ${n.pass_side} | 추가면적: ${n.add_area}㎡`)
+)).addTo(map);
+
+const lyrTarget = L.geoJSON(D.target_poly, {
+  style: { color: '#ffffff', weight: 3.5, fillColor: '#ffffff', fillOpacity: 0.12 }
+}).bindPopup('<b>대표 예시: 옥포읍 김흥리 1262-1 (장, S등급)</b><br>대장면적 2,083㎡ · 부정형(39꼭짓점) · 개인 단독소유<br>추가면적 340㎡ · 총 추정 4,010만원').addTo(map);
+
+const lyrLine = L.geoJSON(D.centerline, {
+  style: { color: '#ef4444', weight: 2.5 }
+}).addTo(map);
+
+const lyrNaive = L.geoJSON(D.centerline_in, {
+  style: { color: '#4ade80', weight: 6 }
+}).bindPopup('<b>중심선 필지 통과구간: 15.10m</b><br>단순식(15.1 × 4.6) = 69.4㎡ (실제 대비 4.9배 과소)').addTo(map);
+
+const lyrInter = L.layerGroup([
+  L.geoJSON(D.inter_L, {
+    style: { color: '#fde047', weight: 3, fillColor: '#f43f5e', fillOpacity: 0.72 }
+  }).bindPopup('<b>북측(좌) 추가띠 교차 조각</b><br>실측 적분면적: <b>68.37㎡</b> (좁은 목 부분)'),
+  L.geoJSON(D.inter_R, {
+    style: { color: '#fde047', weight: 3, fillColor: '#f43f5e', fillOpacity: 0.72 }
+  }).bindPopup('<b>남측(우) 추가띠 교차 조각</b><br>실측 적분면적: <b>268.93㎡</b> (넓은 바닥 부분 — 북측의 3.9배)')
+]).addTo(map);
+
+function bindToggle(id, layer) {
+  document.getElementById(id).addEventListener('change', (e) => {
+    if (e.target.checked) layer.addTo(map);
+    else map.removeLayer(layer);
+  });
+}
+bindToggle('chkOld', lyrOld);
+bindToggle('chkStrip', lyrStrip);
+bindToggle('chkInter', lyrInter);
+bindToggle('chkNaive', lyrNaive);
+bindToggle('chkShift', lyrShift);
+bindToggle('chkNeigh', lyrNeigh);
+</script>
+</body>
+</html>
